@@ -17,6 +17,7 @@ import { summariseWeather } from '@/tests/weather/summary'
 import { describeWeather, nextWeatherStep, WEATHER_RESEARCHER_SCRIPT } from '@/tests/weather/researcherScript'
 import { openAdminChannel, type Command, type LiveEvent, type LiveStatus } from '@/shared/data/live'
 import { supabase } from '@/shared/data/supabase'
+import { WeatherResults } from '@/tests/weather/WeatherResults'
 import { cn } from '@/lib/utils'
 
 const fmtTime = (t: number | null) =>
@@ -26,7 +27,7 @@ const participantLink = (id: string, extra = '') =>
   `${window.location.origin}${window.location.pathname}?session=${id}${extra}`
 
 /** `?admin=1`: researcher panel. */
-export function AdminApp() {
+export function AdminApp({ results = false }: { results?: boolean }) {
   const [auth, setAuth] = useState<AuthSession | null>(null)
   const [authReady, setAuthReady] = useState(false)
 
@@ -43,7 +44,10 @@ export function AdminApp() {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col gap-6 px-4 py-8 sm:px-6">
       <div className="flex items-center justify-between gap-4">
-        <h1 className="font-semibold text-2xl tracking-tight">Twin study · researcher</h1>
+        <h1 className="font-semibold text-2xl tracking-tight">{results ? 'Weather survey results' : 'Twin study · researcher'}</h1>
+        {auth && <a className="text-sm underline" href={results ? '/?admin=1' : '/results'}>
+          {results ? 'Researcher dashboard' : 'Weather survey results'}
+        </a>}
         {auth && (
           <Button variant="ghost" size="sm" onClick={() => supabase?.auth.signOut()}>
             <LogOutIcon aria-hidden="true" />
@@ -61,6 +65,8 @@ export function AdminApp() {
         </Alert>
       ) : !authReady ? null : !auth ? (
         <Login />
+      ) : results ? (
+        <WeatherResults key={auth.user.id} />
       ) : (
         <Dashboard email={auth.user.email ?? ''} />
       )}

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, Download, Pause, Play } from 'lucide-react'
 import { useReducedMotion } from 'motion/react'
+import { supabase } from '@/shared/data/supabase'
 import { TwinCanvas } from '@/shared/components/TwinCanvas'
 import { Button } from '@/components/ui/button'
 
@@ -17,7 +18,7 @@ function shuffleOptions() {
   return options
 }
 
-interface Answer {
+export interface Answer {
   state: WeatherState
   selected: WeatherState[]
   rating: number | null
@@ -51,6 +52,21 @@ export function WeatherLab() {
   const read = () => readFlower(state, cue, Boolean(still))
   const result = () => JSON.stringify(answers, null, 2)
   const [saved, setSaved] = useState(false)
+  const [participantId] = useState(() => crypto.randomUUID())
+  const [submission, setSubmission] = useState<'local' | 'pending' | 'sent' | 'failed'>('local')
+  async function submit() {
+    if (!supabase) return
+    setSubmission('pending')
+    try {
+      const { error } = await supabase.rpc('submit_weather_response', {
+        p_id: participantId, p_answers: answers,
+      }).abortSignal(AbortSignal.timeout(20000))
+      setSubmission(error ? 'failed' : 'sent')
+    } catch {
+      setSubmission('failed')
+    }
+  }
+
   function goBack() {
     if (phase === 'suggestion') return setPhase('rating')
     if (phase === 'rating') return setPhase('guess')
@@ -67,9 +83,10 @@ export function WeatherLab() {
     setPhase('guess')
     if (step === order.length - 1) {
       try {
-        localStorage.setItem('weather-survey-' + crypto.randomUUID(), result())
+        localStorage.setItem('weather-survey-' + participantId, result())
         setSaved(true)
       } catch { setSaved(false) }
+      void submit()
     }
     setStep(step + 1)
   }
@@ -100,7 +117,17 @@ export function WeatherLab() {
         {finished ? (
           <div className="my-auto py-6">
             <h1 tabIndex={-1} className="text-2xl font-semibold">Thanks for taking part!</h1>
-            <p className="my-4">{saved ? 'Your answers are saved in this browser.' : 'Your browser couldn’t save your answers. Download a copy before you leave.'}</p>
+            <div role="status" className="my-4 space-y-3">
+              {submission === 'pending' && <p>Sending your answers. Please keep this page open.</p>}
+              {submission === 'sent' && <p>Your answers have been submitted.</p>}
+              {submission === 'failed' && <>
+                <p>We couldn’t confirm your submission. Check your connection and try again.</p>
+                <Button onClick={submit}>Try again</Button>
+              </>}
+              {(submission === 'local' || submission === 'failed') && (
+                <p>{saved ? 'Your answers are saved in this browser.' : 'Download a copy before you leave.'}</p>
+              )}
+            </div>
             <a className="inline-flex min-h-11 items-center gap-2 underline underline-offset-4 focus-visible:outline-2" download="weather-responses.json" href={'data:application/json;charset=utf-8,' + encodeURIComponent(result())}>
               <Download size={18} /> Download your answers
             </a>
@@ -173,7 +200,7 @@ export function WeatherLab() {
                   <>
                     <p id="hint" className="mt-2 mb-4 text-neutral-300">Think only about how the petals open and close and how the light changes.</p>
                     <label className="block text-sm font-medium">Your ideas (required)
-                      <textarea required aria-describedby="hint" className="mt-2 block w-full rounded-xl border border-neutral-500 bg-card p-3 text-base font-normal focus-visible:outline-2 focus-visible:outline-white"
+                      <textarea maxLength={5000} required aria-describedby="hint" className="mt-2 block w-full rounded-xl border border-neutral-500 bg-card p-3 text-base font-normal focus-visible:outline-2 focus-visible:outline-white"
                         rows={4} value={answer.suggestion} onChange={event => updateAnswer({ suggestion: event.target.value })} />
                     </label>
                   </>

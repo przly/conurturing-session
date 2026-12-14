@@ -28,6 +28,7 @@ const FlowerPair = lazy(() => import('@/tests/flowers/FlowerPair'))
  */
 export default function App() {
   const path = window.location.pathname.replace(/\/$/, '')
+  if (path === '/results') return <AdminApp results />
   if (path === '/intro') return <IntroPreview />
   if (path === '/observe') return <Suspense fallback={null}><FlowerPair mode="observe" /></Suspense>
   if (URL_PARAMS.admin) return <AdminApp />

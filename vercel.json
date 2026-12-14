@@ -1,5 +1,6 @@
 {
   "rewrites": [
+    { "source": "/results", "destination": "/" },
     { "source": "/intro", "destination": "/" },
     { "source": "/observe", "destination": "/" }
   ]
