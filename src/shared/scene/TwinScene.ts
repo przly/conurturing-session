@@ -408,6 +408,12 @@ export class TwinScene {
       this.material.emissiveIntensity *= WEATHER_CONFIG.visuals.flowerCenterGlow * openness * openness * stormGlow * (1 + 0.8 * lightning)
       if (state.flowerCenterGlow !== undefined) {
         this.material.color.set(LIVE_FLOWER_CENTER_COLOR)
+        if (state.flowerLightColor) {
+          this.material.color.set(state.flowerLightColor)
+          this.material.emissive.set(state.flowerLightColor)
+          this.mattePetals.emissive.set(state.flowerLightColor)
+          this.mattePetals.emissiveIntensity = 0.38
+        }
         this.material.emissiveIntensity = state.flowerCenterGlow
       }
     }

@@ -275,7 +275,7 @@ export function createPlant(
       const bodyOpenness = presence ? 1 : e.openness
       const petalOpenness = (e.headOpenness ?? e.openness) * (1 - 0.45 * startle)
       const closure = Math.max(0, 1 - petalOpenness)
-      if (closedCenterLift) center.position.y = closedCenterLift * closure
+      if (closedCenterLift) center.position.y = e.fixedFlowerCenter ? 0 : closedCenterLift * closure
       if (openPetalPositions) {
         const reveal = THREE.MathUtils.smoothstep(petalOpenness, 0.06, 0.4)
         center.visible = reveal > 0

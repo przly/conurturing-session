@@ -16,9 +16,11 @@ export interface TwinState {
   voice: number
   /** Weather presence controls the petals independently of plant health. */
   headOpenness?: number
+  fixedFlowerCenter?: boolean
   /** 0–1: strength of the close-range petal shake. */
   petalShake?: number
   /** Emissive intensity for the center of the live flower. */
+  flowerLightColor?: string
   flowerCenterGlow?: number
   /** 0–1: base glow during an intro voiceover cue. */
   flowerEmphasis?: number
