@@ -67,6 +67,7 @@ export interface Expression {
   time: number
   headOpenness?: number
   fixedFlowerCenter?: boolean
+  petalRain?: { speed: number; intensity: number }
   petalShake?: number
 }
 
@@ -97,6 +98,7 @@ export class ExpressionDriver {
     v.idle = Math.sin(v.time * Math.PI * 2 * LOOK.idleHz) * idleAmount
     v.headOpenness = state.headOpenness
     v.fixedFlowerCenter = state.fixedFlowerCenter
+    v.petalRain = state.petalRain
     v.petalShake = state.petalShake
     v.pulseWave = Math.sin(v.time * Math.PI * 2 * LOOK.pulseHz) * v.pulse
     return v

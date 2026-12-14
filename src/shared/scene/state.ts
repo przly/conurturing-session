@@ -17,6 +17,7 @@ export interface TwinState {
   /** Weather presence controls the petals independently of plant health. */
   headOpenness?: number
   fixedFlowerCenter?: boolean
+  petalRain?: { speed: number; intensity: number }
   /** 0–1: strength of the close-range petal shake. */
   petalShake?: number
   /** Emissive intensity for the center of the live flower. */

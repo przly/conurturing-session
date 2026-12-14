@@ -255,7 +255,10 @@ export function createPlant(
     return { elevation, phase: i * 0.9, lastDrop: -Infinity }
   })
 
+  let dropTime = 0
   let nextDrop = 0
+  let dropStrength = 1
+  let dropDuration = 0.85
   let previousPetal = -1
   let startleTarget = 0
   let startle = 0
@@ -316,13 +319,27 @@ export function createPlant(
       }
 
       // Petals open as health rises and close into a bud as it fades; they flutter on a pulse.
-      if (rain > 0 && e.time >= nextDrop) {
-        const choices = previousPetal < 0 ? petals.length : petals.length - 1
-        const choice = Math.floor(Math.random() * choices)
-        const index = previousPetal >= 0 && choice >= previousPetal ? choice + 1 : choice
-        petals[index].lastDrop = e.time
-        previousPetal = index
-        nextDrop = e.time + THREE.MathUtils.randFloat(0.45, 0.95)
+      // A separate clock lets the lab slow or pause raindrop impacts.
+      const speed = e.petalRain?.speed ?? 1
+      dropTime += elapsed * speed
+      const dipDegrees = e.petalRain
+        ? (PLANT.petalClosedDeg - PLANT.petalOpenDeg) * e.petalRain.intensity
+        : 5 * rain * petalOpenness
+      if (dipDegrees > 0 && speed > 0 && dropTime >= nextDrop) {
+        if (e.petalRain) {
+          for (const petal of petals) petal.lastDrop = dropTime
+          dropStrength = THREE.MathUtils.randFloat(0.35, 1)
+          dropDuration = THREE.MathUtils.randFloat(0.3, 0.7)
+          // Short clusters alternate with longer gaps. Let each pulse settle first.
+          nextDrop = dropTime + dropDuration + 0.4 + Math.random() ** 3 * 2.4
+        } else {
+          const choices = previousPetal < 0 ? petals.length : petals.length - 1
+          const choice = Math.floor(Math.random() * choices)
+          const index = previousPetal >= 0 && choice >= previousPetal ? choice + 1 : choice
+          petals[index].lastDrop = dropTime
+          previousPetal = index
+          nextDrop = dropTime + THREE.MathUtils.randFloat(0.45, 0.95)
+        }
       }
       const shiverDuration = 4 / 3
       const shiverPhase = Math.min((e.time % 3) / shiverDuration, 1)
@@ -334,10 +351,10 @@ export function createPlant(
       head.rotation.z = (0.8 * tremble * Math.sin(shiverBeat) - 6 * startle) * DEG
       for (const petal of petals) {
         const wave = Math.sin(e.time * Math.PI * 2 * LOOK.pulseHz + petal.phase) * pulse
-        const sinceDrop = e.time - petal.lastDrop
+        const sinceDrop = (dropTime - petal.lastDrop) * (e.petalRain ? 0.85 / dropDuration : 1)
         const dip = THREE.MathUtils.smoothstep(sinceDrop, 0, 0.16)
         const recovery = 1 - THREE.MathUtils.smoothstep(sinceDrop, 0.16, 0.85)
-        const rainDip = 5 * rain * petalOpenness * dip * recovery
+        const rainDip = dipDegrees * dip * recovery * (e.petalRain ? dropStrength : 1)
         const shiver = coldTuck + 2.5 * tremble * Math.sin(shiverBeat + petal.phase * 0.25)
         const shake = 1.5 * (e.petalShake ?? 0) * Math.sin(e.time * Math.PI * 8 + petal.phase)
         petal.elevation.rotation.z =

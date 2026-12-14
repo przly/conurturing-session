@@ -412,7 +412,7 @@ export class TwinScene {
           this.material.color.set(state.flowerLightColor)
           this.material.emissive.set(state.flowerLightColor)
           this.mattePetals.emissive.set(state.flowerLightColor)
-          this.mattePetals.emissiveIntensity = 0.38
+          this.mattePetals.emissiveIntensity = 0.38 * state.flowerCenterGlow
         }
         this.material.emissiveIntensity = state.flowerCenterGlow
       }

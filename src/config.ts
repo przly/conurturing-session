@@ -284,6 +284,7 @@ export const URL_PARAMS = {
   /** Weather test: force a weather state in B/C (`?weather=rain`), for visual tuning. */
   weather: isWeatherState(params.get('weather')) ? (params.get('weather') as WeatherState) : null,
   /** `?lab=weather`: the plant with the weather debug panel, no session or flow. */
+  stateLab: params.get('lab') === 'states',
   lab: params.get('lab') === 'weather',
   order: isOrder(params.get('order')) ? (params.get('order') as Order) : null,
   code: params.get('code'),

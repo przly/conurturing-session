@@ -9,6 +9,7 @@ import { CompareView } from '@/tests/form/CompareView'
 import { FormTest } from '@/tests/form/FormTest'
 import { IntroPreview } from '@/tests/weather/IntroPreview'
 import { PresenceTest } from '@/tests/weather/PresenceTest'
+import { StateLab } from '@/tests/weather/StateLab'
 import { WeatherLab } from '@/tests/weather/WeatherLab'
 import { WeatherTest } from '@/tests/weather/WeatherTest'
 
@@ -17,7 +18,7 @@ const FlowerPair = lazy(() => import('@/tests/flowers/FlowerPair'))
 /**
  * Router:
  *  - `?admin=1` researcher panel, `?compare=1` plant/orb tuning view,
- *    `?lab=weather` weather look tuning (plant + debug panel, no session)
+ *    `?lab=weather` weather survey, `?lab=states` flower tuning
  *  - `?session=<id>` asks the database which test the session runs
  *  - `?test=flowers` live flower pairing
  *  - `/observe` one camera controls two flowers
@@ -31,6 +32,7 @@ export default function App() {
   if (path === '/observe') return <Suspense fallback={null}><FlowerPair mode="observe" /></Suspense>
   if (URL_PARAMS.admin) return <AdminApp />
   if (URL_PARAMS.compare) return <CompareView />
+  if (URL_PARAMS.stateLab) return <StateLab />
   if (URL_PARAMS.lab) return <WeatherLab />
   if (URL_PARAMS.session) return <SessionRouter id={URL_PARAMS.session} />
   if (URL_PARAMS.presenceTest) return <PresenceTest />
