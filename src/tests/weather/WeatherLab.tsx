@@ -1,11 +1,43 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, ArrowRight, Download, Pause, Play } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Copy, Pause, Play } from 'lucide-react'
 import { useReducedMotion } from 'motion/react'
 import { supabase } from '@/shared/data/supabase'
 import { TwinCanvas } from '@/shared/components/TwinCanvas'
 import { Button } from '@/components/ui/button'
 
 import { loadCues, order, readFlower, studio, weatherEmoji, type WeatherState } from './weatherCues'
+
+const surveyLink = 'https://conurturing-session.vercel.app/?lab=weather'
+
+function ShareSurvey() {
+  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'manual'>('idle')
+
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(surveyLink)
+      setCopyState('copied')
+    } catch {
+      setCopyState('manual')
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <p className="text-neutral-300">Want to help us reach more people? Share this survey with your friends.</p>
+      <Button type="button" onClick={copyLink}
+        className="min-h-12 w-full rounded-full border-0 bg-orange-400 text-neutral-950 shadow-none inset-shadow-none! transition-none hover:bg-orange-300 data-pressed:bg-orange-300">
+        <Copy /> <span aria-live="polite">{copyState === 'copied' ? 'Link copied!' : 'Copy link'}</span>
+      </Button>
+      {copyState === 'manual' && (
+        <label className="block text-sm">
+          Copy this link to share the survey
+          <input readOnly value={surveyLink} onFocus={event => event.target.select()}
+            className="mt-2 w-full rounded-lg border border-neutral-500 p-3" />
+        </label>
+      )}
+    </div>
+  )
+}
 
 function shuffleOptions() {
   const options = [...order]
@@ -26,7 +58,9 @@ export interface Answer {
 }
 
 export function WeatherLab() {
-  const [step, setStep] = useState(0)
+  const [step, setStep] = useState(() =>
+    new URLSearchParams(window.location.search).get('preview') === 'thanks' ? order.length : 0
+  )
   const [choices] = useState(() => order.map(shuffleOptions))
   const [phase, setPhase] = useState<'guess' | 'rating' | 'suggestion'>('guess')
   const [answers, setAnswers] = useState<Answer[]>(() => order.map(state => ({
@@ -51,7 +85,7 @@ export function WeatherLab() {
   }, [step, phase])
   const read = () => readFlower(state, cue, Boolean(still))
   const result = () => JSON.stringify(answers, null, 2)
-  const [saved, setSaved] = useState(false)
+  const [localError, setLocalError] = useState(false)
   const [participantId] = useState(() => crypto.randomUUID())
   const [submission, setSubmission] = useState<'local' | 'pending' | 'sent' | 'failed'>('local')
   async function submit() {
@@ -84,8 +118,7 @@ export function WeatherLab() {
     if (step === order.length - 1) {
       try {
         localStorage.setItem('weather-survey-' + participantId, result())
-        setSaved(true)
-      } catch { setSaved(false) }
+      } catch { setLocalError(true) }
       void submit()
     }
     setStep(step + 1)
@@ -115,22 +148,19 @@ export function WeatherLab() {
       </div>
       <section ref={panel} className="flex min-h-0 flex-col overflow-y-auto px-5 md:px-8 lg:px-10">
         {finished ? (
-          <div className="my-auto py-6">
+          <div className="my-auto space-y-6 py-8 md:space-y-8 md:py-12">
             <h1 tabIndex={-1} className="text-2xl font-semibold">Thanks for taking part!</h1>
-            <div role="status" className="my-4 space-y-3">
+            <img src="/thank-you.gif" width={480} height={400} alt=""
+              className="mx-auto h-auto w-full max-w-[36dvh] rounded-2xl md:max-w-[min(100%,48dvh)]" />
+            <div role="status" className="space-y-3 empty:hidden">
               {submission === 'pending' && <p>Sending your answers. Please keep this page open.</p>}
-              {submission === 'sent' && <p>Your answers have been submitted.</p>}
               {submission === 'failed' && <>
                 <p>We couldn’t confirm your submission. Check your connection and try again.</p>
                 <Button onClick={submit}>Try again</Button>
               </>}
-              {(submission === 'local' || submission === 'failed') && (
-                <p>{saved ? 'Your answers are saved in this browser.' : 'Download a copy before you leave.'}</p>
-              )}
+              {submission === 'local' && localError && <p>Your browser couldn’t save your answers. Allow site storage and try again.</p>}
             </div>
-            <a className="inline-flex min-h-11 items-center gap-2 underline underline-offset-4 focus-visible:outline-2" download="weather-responses.json" href={'data:application/json;charset=utf-8,' + encodeURIComponent(result())}>
-              <Download size={18} /> Download your answers
-            </a>
+            {(submission === 'sent' || (submission === 'local' && !localError)) && <ShareSurvey />}
           </div>
         ) : (
           <form className="grid h-full min-h-0 grid-rows-[auto_minmax(8rem,1fr)_auto]" onSubmit={event => { event.preventDefault(); advance() }}>
